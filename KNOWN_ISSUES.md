@@ -7,3 +7,4 @@
 - Audio includes a single looping race track, two short result cues and a mix of generated and synthesized effects. Manual listening, controller testing, prolonged thermal tests, 900p/1080p checks and actual multitouch and tilt hardware tests remain open. No tilt sensor was detected on the development laptop.
 - Settings have bounds checks but no backup recovery. A single ghost per course is kept on local disk. The ghost is a position replay and does not reproduce every visual animation.
 
+- Mobile support is browser-based. Use a recent WebGL 2 browser with gzip DecompressionStream support. This is not an APK or iOS App Store build. Mobile export omits the dense roadside shoulder scans and the reflection probe, limits the texture size and reduces foliage. Physical iOS and Android performance and sensor calibration remain unverified.

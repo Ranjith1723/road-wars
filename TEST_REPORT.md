@@ -42,3 +42,10 @@ Automated project checks passed on the final revision.
 Run each project check with the project-local console executable and --headless --quit-after 300 -s tests/handling.gd -- smoke, replacing the test filename as appropriate. Omit --headless for loop.gd and views.gd. Inspect logs for assertion errors and PASS markers. The packaged benchmark accepts --disable-vsync -- bench medium track1 for Neon District, and track0 for Dust Valley.
 
 These are short samples. No claim of a sustained minimum, hardware controller compatibility, subjective audio quality, finished visual quality or complete balance testing.
+
+## Mobile browser build
+The Web export uses Godot 4.5.1 Compatibility with WebGL 2 and the official single-threaded template. Tested the packaged mobile page on localhost with an emulated 844 × 390 touch viewport in Chrome. Opened Battle Race and the garage, started a race, cycled steering, drove using Auto Gas, and paused. The mobile shell renders at 960 × 540 on coarse-pointer devices. The gameplay, engine and page downloads total about 33 MB before HTTP overhead.
+
+Synthetic DeviceOrientation events were sent to the local build. After establishing a neutral reading, an injected left lean changed the steering value from 0 to approximately -0.96 and moved the car to the left rail. A separate run without orientation data showed the drag fallback. This test cannot establish the physical orientation or sensitivity on any particular phone. After switching web audio to stream playback, no repeat of the previous browser sample buffer error was observed. Audible mix quality, iOS motion prompts, low-memory devices and real mobile frame rates remain unverified.
+
+Desktop regression checks inputs.gd, smoke.gd and modes.gd passed after mobile changes.

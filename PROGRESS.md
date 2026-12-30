@@ -6,3 +6,4 @@ Game Modes includes Battle Race, Time Attack, Survival Arena, Escape and Career.
 
 Remaining priorities are original vehicle modelling, improved environment art, testing on physical input devices and sustained playtesting for balance and performance.
 
+Mobile web support uses Godot WebGL 2 on GitHub Pages with an opt-in motion steering bridge, touch pedals and dedicated action buttons. See README.md for the build process and TEST_REPORT.md for verification.
