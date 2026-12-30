@@ -17,3 +17,8 @@ $g=(Get-Item .tools/*console.exe).FullName
 & $g --headless --export-release Windows builds/RoadWars.exe
 ```
 The test and benchmark commands use a separate profile. The benchmark writes a screenshot. See TEST_REPORT.md and KNOWN_ISSUES.md.
+
+## On-screen driving
+During the race, click the selector underneath the lap counter or press F2 to cycle Arrows, Wheel, Tilt and Hidden. The selected layout is saved. Keyboard and gamepad input remain active.
+
+Hold GAS to accelerate. BRAKE slows the car and then reverses. Tap AUTO GAS for one-handed mouse driving. Brake, change the layout or pause to disengage it. In Arrows, hold either arrow. In Wheel, drag left or right across the wheel and release to center it. On devices that supply accelerometer data to Godot, select Tilt while holding the device level to calibrate, then lean left or right. A desktop without accelerometer input displays NO SENSOR and accepts wheel dragging. No phone pairing is included.

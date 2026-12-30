@@ -14,7 +14,8 @@ var rank=4
 var prize=0
 var shake=0.0
 var sounds={}
-var cfg={credits=0,best=0.0,level=0,paint=0,model=0,power=0,difficulty=1,quality=1,resolution=0,music=4,motor=6,effects=7,motion=1}
+var pedals=preload("res://scripts/pedals.gd").new()
+var cfg={layout=0,credits=0,best=0.0,level=0,paint=0,model=0,power=0,difficulty=1,quality=1,resolution=0,music=4,motor=6,effects=7,motion=1}
 var colors=["009bff","ff3921","fcca11","a631ff","ebefff"]
 var powers=["EMP","SHIELD","REPAIR","SHOCKWAVE","TURBO","GRIP","OIL"]
 var oils=[]
@@ -40,7 +41,7 @@ func _ready():
  if file.load(profile)==OK:
   for key in cfg:
    var value=file.get_value("driver",key,cfg[key])
-   if typeof(value)==typeof(cfg[key]) and value>=0 and value<={level=5,paint=4,model=1,power=6,difficulty=2,quality=2,resolution=2,motion=1,music=10,motor=10,effects=10}.get(key,100000000): cfg[key]=value
+   if typeof(value)==typeof(cfg[key]) and value>=0 and value<={layout=3,level=5,paint=4,model=1,power=6,difficulty=2,quality=2,resolution=2,motion=1,music=10,motor=10,effects=10}.get(key,100000000): cfg[key]=value
   var remap=file.get_value("input","keys",defaults)
   if remap is Array and remap.size()==9 and remap.all(func(k): return k is int and k>0): keys=remap
  build()
@@ -85,7 +86,10 @@ func _ready():
    a.play()
  settings()
  reset()
- if "bench" in args: cfg.quality=1 if "medium" in args else 0; settings()
+ if "bench" in args:
+  cfg.quality=1 if "medium" in args else 0
+  cfg.layout=1 if "wheel" in args else 0
+  settings()
  if "bench" in args or "test" in args: go("race")
 func settings():
  sun.shadow_enabled=cfg.quality>0
@@ -119,6 +123,7 @@ func pose(c,dt,boost,brake):
  c.ring.position=c.node.position+Vector3.UP*.61
  c.ring.scale=Vector3.ONE*(2.7 if c.guard>0 else maxf(.1,22-36*c.fx))
 func go(next):
+ pedals.set_mode()
  page=next
  cursor=0
  if next in ["race","home"]: reset()
@@ -170,8 +175,15 @@ func activate(dir=1):
  save()
  cue("pulse")
  if target: go(target)
+func cycle_controls():
+ cfg.layout=(cfg.layout+1)%4
+ pedals.set_mode()
+ save()
 func _input(e):
  if !p: return
+ if page=="race" and pedals.event(e,cfg.layout):
+  cycle_controls()
+  return
  if e is InputEventMouseMotion:
   if listening: return
   if page=="garage" and e.button_mask: angle-=e.relative.x*.01
@@ -195,6 +207,7 @@ func _input(e):
  elif k==KEY_ESCAPE:
   go("pause" if page=="race" else ("resume" if page=="pause" else "home"))
  elif page=="race":
+  if k==KEY_F2: cycle_controls()
   if k==keys[8]: view=(view+1)%5
   if k==keys[7]:
    p.v=0
@@ -245,9 +258,11 @@ func drive(c,i,dt):
  for key in ["guard","cd","boost","stun","grip","immune","fx"]: c[key]=maxf(0,c[key]-dt)
  c.energy=minf(100,c.energy+dt*4)
  var bend=frame(c.s).basis.z.cross(frame(c.s+23).basis.z).y
- var gas=held(keys[0]) or held(KEY_UP) or Input.get_joy_axis(0,5)>.2 or "test" in args or "bench" in args
- var brake=held(keys[1]) or held(KEY_DOWN) or Input.get_joy_axis(0,4)>.2
+ var gas=pedals.cruise or pedals.down(pedals.GAS) or held(keys[0]) or held(KEY_UP) or Input.get_joy_axis(0,5)>.2 or "test" in args or "bench" in args
+ var brake=pedals.down(pedals.BRAKE) or held(keys[1]) or held(KEY_DOWN) or Input.get_joy_axis(0,4)>.2
  var steer=float(held(keys[3]) or held(KEY_RIGHT))-float(held(keys[2]) or held(KEY_LEFT))+Input.get_joy_axis(0,0)
+ if !i and brake: pedals.cruise=false
+ steer=clampf(steer+pedals.axis,-1,1)
  var drift=held(keys[4]) or Input.is_joy_button_pressed(0,0)
  var nitro=held(keys[5]) or Input.is_joy_button_pressed(0,10)
  var cap=65+cfg.model*4+cfg.level
@@ -300,6 +315,7 @@ func drive(c,i,dt):
   sounds.slide.stream_paused=!(drift and c.v>12)
 func _physics_process(dt):
  if page!="race": return
+ pedals.update(cfg.layout,dt)
  clock+=dt
  if clock<0: return
  for o in oils.duplicate():
@@ -349,14 +365,20 @@ func _process(dt):
  else:
   cam.h_offset=0
   shake=maxf(0,shake-dt)
-  var offset=[Vector3(0,2.84,6.69),Vector3(0,2.1,5),Vector3(0,1.51,-.89),Vector3(4,4,7),Vector3(0,2,-6)][view]
+  var offset=[Vector3(0,2.64,6.59),Vector3(0,2.1,5),Vector3(0,1.51,-.89),Vector3(4,4,7),Vector3(0,2,-6)][view]
   if clock<0: offset+=Vector3(-clock*.95,-clock*.57,-clock)
   var dest=f*(offset+Vector3(clampf(p.x-p.dx*.06,-6,6),0,0))
-  cam.position=cam.position.lerp(dest,1 if clock< -3.3 or view==2 or cam.position.distance_to(dest)>9 else 1-exp(-23*dt))
+  cam.position=cam.position.lerp(dest,1 if clock< -3.3 or view==2 or cam.position.distance_to(dest)>9 else 1-exp(-38*dt))
   cam.position+=Vector3.UP*shake*randf_range(-.45,.45)*cfg.motion
-  cam.look_at(frame(p.s+(-10 if view==4 else 11))*Vector3(p.x,.27,0))
-  cam.fov=57+cfg.motion*absf(p.v)*.16
- if "preview" in args and Engine.get_process_frames()==35:
+  if view==0:
+   var pos=f.affine_inverse()*cam.position
+   pos.z=offset.z
+   pos.x=clampf(pos.x,-7.1,7.1)
+   cam.position=f*pos
+  cam.look_at(frame(p.s+(-10 if view==4 else 11))*Vector3(p.x,.21,0))
+  if view==0: cam.rotate_object_local(Vector3.BACK,-p.dx*.003*cfg.motion)
+  cam.fov=54+cfg.motion*absf(p.v)*.115
+ if "preview" in args and Engine.get_process_frames()>=35:
   capture()
   shutdown()
  if "bench" in args:
@@ -365,6 +387,7 @@ func _process(dt):
    clock=0
    start=Time.get_ticks_msec()
   if bench==240: capture()
+  if bench==245 and "quick" in args: shutdown()
   if bench>40: times.append(Time.get_ticks_usec()-last)
   last=Time.get_ticks_usec()
   if bench==1240:
@@ -379,6 +402,7 @@ func capture():
 
 
 func _notification(what):
+ if what==NOTIFICATION_APPLICATION_FOCUS_OUT and pedals: pedals.clear()
  if what==NOTIFICATION_WM_CLOSE_REQUEST: shutdown()
 func shutdown():
  set_process(false)

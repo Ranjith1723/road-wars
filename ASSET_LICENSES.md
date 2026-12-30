@@ -3,3 +3,5 @@
 * Poly Haven CC0 https://polyhaven.com/license . Assets at https://polyhaven.com/a/ followed by namaqualand_cliff_01, namaqualand_cliff_02, namaqualand_rocks_01, quiver_tree_01, shrub_01, quarry_wall, worn_asphalt and kloofendal_38d_partly_cloudy_puresky. Models scaled and placed, road and ground materials tinted.
 * Music generated for this project with OpenAI Sound. Motor, slide, hit and pulse synthesized for this game. No reference screenshot pixels or commercial game audio used.
 * Godot 4.5.1 MIT and third-party notices supplied in GODOT_LICENSE.txt and GODOT_COPYRIGHT.txt. System fonts loaded at runtime.
+
+* [Pine Tree 01](https://polyhaven.com/a/pine_tree_01) and [Wild Rooibos Bush](https://polyhaven.com/a/wild_rooibos_bush) from Poly Haven under CC0. Pine foliage uses two lightweight projections derived from the scan. The car also uses custom hardtop and side glass geometry.
