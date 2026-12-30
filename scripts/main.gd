@@ -54,6 +54,7 @@ func save():
  file.save(profile)
 func _ready():
  get_tree().auto_accept_quit=false
+ if pedals.handheld: cfg.quality=0
  if "test" in args or "bench" in args or "smoke" in args or "preview" in args: profile="user://test.cfg"
  var file=ConfigFile.new()
  if file.load(profile)==OK:
@@ -97,6 +98,7 @@ func _ready():
   effect.material_override.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
  for id in ["motor","music","slide","pulse","hit","shift","boost","wind","win","loss","rain"]:
   var a=AudioStreamPlayer.new()
+  if OS.has_feature("web"): a.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
   add_child(a)
   sounds[id]=a
   a.stream=load("res://assets/"+id+".wav")
@@ -156,7 +158,7 @@ func update_course(t):
 func settings():
  sun.shadow_enabled=cfg.quality>0
  get_viewport().msaa_3d=[0,1,2][cfg.quality]
- get_window().size=[Vector2i(1280,720),Vector2i(1600,900),Vector2i(1920,1080)][cfg.resolution]
+ if !pedals.handheld: get_window().size=[Vector2i(1280,720),Vector2i(1600,900),Vector2i(1920,1080)][cfg.resolution]
  for id in sounds:
   sounds[id].volume_db=linear_to_db(.045*cfg["music" if id in ["win","loss"] else (id if id in cfg else "effects")])
  if p:
@@ -241,7 +243,7 @@ func go(next):
  if next=="quit": shutdown()
 func rows():
  match page:
-  "home": return ["BATTLE RACE","GAME MODES","SETTINGS","CREDITS","QUIT"]
+  "home": return ["BATTLE RACE","GAME MODES","SETTINGS","CREDITS","STEERING   /   "+pedals.MODES[cfg.layout] if pedals.handheld else "QUIT"]
   "modes": return MODES+["BACK"]
   "career": return ["ENTER  /  "+TRACKS[mini(5,cfg.cup)],"BACK"]
   "tune": return ["RIMS    "+["SILVER","GRAPHITE","GOLD"][cfg.rims],"WING    "+["OFF","ON"][cfg.spoiler],"TYRES      %d / 3"%cfg.tyres,"SPRINGS      %d / 3"%cfg.spring,"ARMOUR      %d / 3"%cfg.armour,"NITRO      %d / 3"%cfg.tank,"BACK"]
@@ -253,8 +255,9 @@ func rows():
    if mode!=1: items.append("RIVALS     "+["EASY","NORMAL","HARD"][cfg.difficulty])
    items.append("BACK")
    return items
-  "settings": return ["QUALITY     "+["LOW","MEDIUM","HIGH"][cfg.quality],"DISPLAY     "+["720p","900p","1080p"][cfg.resolution],"MUSIC     "+str(cfg.music),"ENGINE     "+str(cfg.motor),"EFFECTS     "+str(cfg.effects),"ACCESSIBILITY","CONTROLS","BACK"]
+  "settings": return ["QUALITY     "+["LOW","MEDIUM","HIGH"][cfg.quality],"STEERING   "+pedals.MODES[cfg.layout] if pedals.handheld else "DISPLAY     "+["720p","900p","1080p"][cfg.resolution],"MUSIC     "+str(cfg.music),"ENGINE     "+str(cfg.motor),"EFFECTS     "+str(cfg.effects),"ACCESSIBILITY","HOW TO DRIVE" if pedals.handheld else "CONTROLS","BACK"]
   "controls":
+   if pedals.handheld: return ["BACK"]
    var options=[]
    for i in 9: options.append(controls[i].to_upper()+"     "+("PRESS KEY" if listening and i==cursor else OS.get_keycode_string(keys[i])))
    return options
@@ -267,7 +270,11 @@ func activate(dir=1):
  var key=""
  var limit=0
  match page:
-  "home": target=["garage","modes","settings","credits","quit"][cursor]
+  "home":
+   if pedals.handheld and cursor==4:
+    cycle_controls()
+    return
+   target=["garage","modes","settings","credits","quit"][cursor]
   "modes":
    if cursor==5: target="home"
    else:
@@ -309,10 +316,15 @@ func activate(dir=1):
     key="difficulty"
     limit=3
   "settings":
+   if pedals.handheld and cursor==1:
+    cycle_controls()
+    return
    key=["quality","resolution","music","motor","effects","","",""][cursor]
    limit=[3,3,11,11,11,2,0,0][cursor]
    if !key: target=["access","controls","home"][cursor-5]
-  "controls": listening=true
+  "controls":
+   if pedals.handheld: target="settings"
+   else: listening=true
   "pause": target=["resume","race","home"][cursor]
   "results": target=["race","home"][cursor]
   "credits": target="home"
@@ -334,7 +346,7 @@ func activate(dir=1):
   if page!="loading": return
  if target: go(target)
 func cycle_controls():
- cfg.layout=(cfg.layout+1)%4
+ cfg.layout=(cfg.layout+1)%(3 if pedals.handheld else 4)
  pedals.set_mode()
  save()
 func _input(e):
@@ -342,6 +354,23 @@ func _input(e):
  if splash>0 and e.is_pressed():
   splash=0
   return
+ if page=="race" and pedals.handheld:
+  var button=pedals.action(e)
+  if button==pedals.PAUSE:
+   go("pause")
+   return
+  if button==pedals.VIEW:
+   view=(view+1)%5
+   return
+  if button==pedals.RESET:
+   recover()
+   return
+  if button==pedals.CAL and cfg.layout==2:
+   pedals.calibrate()
+   return
+  if button==pedals.POWER and clock>=0:
+   cast(p,cfg.power)
+   return
  if page=="race" and pedals.event(e,cfg.layout):
   cycle_controls()
   return
@@ -370,16 +399,7 @@ func _input(e):
  elif page=="race":
   if k==KEY_F2: cycle_controls()
   if k==keys[8]: view=(view+1)%5
-  if k==keys[7]:
-   p.v=0
-   p.x=0
-   p.dx=0
-   p.yaw=0
-   p.stun=0
-   p.immune=0
-   if mode==2:
-    p.heading=atan2(p.pos.x,p.pos.z)
-    p.immune=0
+  if k==keys[7]: recover()
   if k==keys[6] and clock>=0: cast(p,cfg.power)
  elif rows():
   if k in [KEY_UP,KEY_W]: cursor=posmod(cursor-1,rows().size())
@@ -390,6 +410,16 @@ func _input(e):
    if e.position.x>=48 and e.position.x<=453 and row>=0 and row<rows().size():
     cursor=row
     activate()
+func recover():
+ p.v=0
+ p.x=0
+ p.dx=0
+ p.yaw=0
+ p.stun=0
+ p.immune=0
+ if mode==2:
+  p.heading=atan2(p.pos.x,p.pos.z)
+  p.immune=0
 func hurt(c,amount):
  if c.guard>0 or c.immune>0: return
  c.hp=maxf(0,c.hp-amount/c.armour)
@@ -447,8 +477,8 @@ func drive(c,i,dt):
  var steer=float(held(keys[3]) or held(KEY_RIGHT))-float(held(keys[2]) or held(KEY_LEFT))+Input.get_joy_axis(0,0)
  if !i and brake: pedals.cruise=false
  steer=clampf(steer+pedals.axis,-1,1)
- var drift=held(keys[4]) or Input.is_joy_button_pressed(0,0)
- var nitro=held(keys[5]) or Input.is_joy_button_pressed(0,10)
+ var drift=pedals.down(pedals.DRIFT) or held(keys[4]) or Input.is_joy_button_pressed(0,0)
+ var nitro=pedals.down(pedals.NITRO) or held(keys[5]) or Input.is_joy_button_pressed(0,10)
  var friction=[1.,.87,.62,1.,.77,1.][loaded]
  if absf(c.x)>6.1 or storm: friction*=.78
  var along=fposmod(c.s,length)
@@ -655,7 +685,9 @@ func capture():
 
 
 func _notification(what):
- if what==NOTIFICATION_APPLICATION_FOCUS_OUT and pedals: pedals.clear()
+ if what==NOTIFICATION_APPLICATION_FOCUS_OUT and pedals:
+  pedals.clear()
+  if page=="race" and pedals.handheld: go("pause")
  if what==NOTIFICATION_WM_CLOSE_REQUEST: shutdown()
 func shutdown():
  set_process(false)
@@ -666,6 +698,7 @@ func shutdown():
   a.stream=null
  await get_tree().create_timer(.18,true,false,true).timeout
  get_tree().quit()
+
 
 
 

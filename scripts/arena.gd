@@ -66,8 +66,8 @@ func tick(g,dt):
   var steer=float(g.held(g.keys[3]) or g.held(KEY_RIGHT))-float(g.held(g.keys[2]) or g.held(KEY_LEFT))+g.pedals.axis+Input.get_joy_axis(0,0)
   var gas=g.pedals.cruise or g.pedals.down(g.pedals.GAS) or g.held(g.keys[0]) or g.held(KEY_UP) or Input.get_joy_axis(0,5)>.2
   var brake=g.pedals.down(g.pedals.BRAKE) or g.held(g.keys[1]) or g.held(KEY_DOWN) or Input.get_joy_axis(0,4)>.2
-  var hand=g.held(g.keys[4]) or Input.is_joy_button_pressed(0,0)
-  var boost=g.held(g.keys[5]) or Input.is_joy_button_pressed(0,10)
+  var hand=g.pedals.down(g.pedals.DRIFT) or g.held(g.keys[4]) or Input.is_joy_button_pressed(0,0)
+  var boost=g.pedals.down(g.pedals.NITRO) or g.held(g.keys[5]) or Input.is_joy_button_pressed(0,10)
   if i:
    var target=CENTER
    var best=INF

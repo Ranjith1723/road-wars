@@ -121,7 +121,7 @@ func woodlands():
  var shrubs=bush.find_children("*","MeshInstance3D")
  var trunks=surface()
  var bark=mat("69452e")
- for i in 76:
+ for i in (32 if OS.has_feature("web") else 76):
   var origin=randf()*length
   var side=[1,-1].pick_random()
   var density=randf_range(.47,1.01)
@@ -168,7 +168,7 @@ func shoulder():
   var parent=scene.instantiate()
   for m in parent.find_children("*","MeshInstance3D"): pieces.append(m.mesh)
   parent.free()
- for i in 620:
+ for i in (200 if OS.has_feature("web") else 620):
   var id=randi_range(2,5) if i>=330 else (0 if i<80 else 1)
   var dist=randf_range(13.7,19.5)
   var f=frame(randf()*length)
@@ -193,7 +193,7 @@ func cliffs():
    cliff.rotate_object_local(Vector3.UP,-k*PI/2+randf_range(-.18,.18))
    cliff.scale=Vector3(size,size*randf_range(1.18,1.7),size)
    for m in cliff.find_children("*","MeshInstance3D"):
-    m.visibility_range_end=205
+    m.visibility_range_end=112 if OS.has_feature("web") else 205
     m.lod_bias=.32
 const District=preload("res://scripts/district.gd")
 var weather
@@ -305,7 +305,8 @@ func build(id=0):
  bounce.position=frame(50).origin+Vector3.UP*2
  bounce.origin_offset=Vector3.ZERO
  bounce.cull_mask=1
- add_child(bounce)
+ if OS.has_feature("web"): bounce.free()
+ else: add_child(bounce)
  seed(4321)
  District.passages(self,id)
  shortcut=length*.32
@@ -338,7 +339,7 @@ func build(id=0):
   return
  cliffs()
  shoulder()
- for i in 86:
+ for i in range(0,86,3 if OS.has_feature("web") else 1):
   var f=frame(i*length/86)
   for k in [-1,1]:
    var mountain=preload("res://assets/namaqualand_cliff_02.gltf").instantiate()

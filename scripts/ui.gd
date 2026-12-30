@@ -52,18 +52,21 @@ func _draw():
     txt(54,493,"458 Italia   /   vicent091036   CC BY 4.0",18)
     txt(54,526,"Landscape   /   Poly Haven   CC0",18)
    "garage","tune":
-    if g.page=="garage": txt(54,630,"DRAG TO ROTATE   /   ←  →  CHANGE",17)
+    if g.page=="garage": txt(54,630,"DRAG TO ROTATE   /   TAP TO CHANGE",17)
     var a=g.Dynamics.SPECS[g.cfg.model]
     rect(531,590,697,94,ink)
     txt(553,623,"%d KM/H    •    %.1f M/S²    •    %d KG"%[(a[0]+g.cfg.level)*3.6,a[1]+.65*g.cfg.level,a[7]+30*g.cfg.armour],22,ice)
-    txt(553,660,"GRIP  %.2f     BRAKE  %d     ARMOUR  %.2f     N₂O  %d     CELL  %d"%[a[2]+g.cfg.tyres*.05,a[3]+g.cfg.tyres,a[4]+.12*g.cfg.armour,a[5]+12*g.cfg.tank,a[6]],17)
+    txt(553,660,"GRIP  %.2f     BRAKE  %d     ARMOUR  %.2f     N2O  %d     CELL  %d"%[a[2]+g.cfg.tyres*.05,a[3]+g.cfg.tyres,a[4]+.12*g.cfg.armour,a[5]+12*g.cfg.tank,a[6]],17)
     if g.mode==4: txt(544,72,"CAREER FLEET   %d / 6"%mini(6,1+g.cfg.cup),22,gold)
    "home": txt(54,544,"DUST VALLEY   /   %.2f SEC"%g.cfg.best,20)
+  if g.page=="controls" and g.pedals.handheld:
+   for j in 6: txt(54,343+j*49,["Choose Arrows, Wheel or Tilt.","Tap Auto Gas to hold throttle.","Tap the power bar to activate.","Hold N2O for boost, Drift to slide.","For tilt, allow motion in the browser.","Use Center Tilt in a neutral position."][j],19)
+   return
   if g.page=="controls":
    txt(54,218,"ESC   /   BACK",16,ice)
    return
   txt(54,680,"%d CR"%g.cfg.credits,24,ice)
-  txt(247,679,"ENTER   /   SELECT",17)
+  txt(247,679,"TAP TO SELECT" if g.pedals.handheld else "ENTER   /   SELECT",17)
   return
  rect(30,27,218,85,ink)
  txt(47,58,g.TRACKS[g.cfg.track] if g.mode!=2 else "THE PIT",17,gold)
@@ -73,7 +76,7 @@ func _draw():
  txt(1067,97,"%06.2f  SEC"%maxf(0,g.clock))
  rect(466,38,348,34,ink)
  for i in 25: rect(480+i*13,46,10,18,ice if p.nitro*25/p.tank>i else Color("394760"))
- txt(561,95,OS.get_keycode_string(g.keys[5]).to_upper()+"   /   NITRO",18)
+ txt(561,95,"NITRO" if g.pedals.handheld else OS.get_keycode_string(g.keys[5]).to_upper()+"   /   NITRO",18)
  var show=g.cfg.layout!=3
  if show: draw_set_transform(Vector2(36,-160),0,Vector2(.73,.73))
  draw_circle(Vector2(126,585),103,ink)
@@ -100,7 +103,7 @@ func _draw():
  g.pedals.draw(self,g.cfg.layout)
  rect(437,625,406,67,ink)
  txt(456,654,"HP  %d"%p.hp,19,gold)
- txt(558,654,("PB  %.2f"%g.ghost.best) if g.mode==1 else OS.get_keycode_string(g.keys[6])+"   /   "+g.powers[g.cfg.power]+"   "+("%.1f s"%p.cd if p.cd>0 else ("READY" if p.energy>=40 else "CHARGING")),19,ice)
+ txt(558,654,("PB  %.2f"%g.ghost.best) if g.mode==1 else ("TAP" if g.pedals.handheld else OS.get_keycode_string(g.keys[6]))+"   /   "+g.powers[g.cfg.power]+"   "+("%.1f s"%p.cd if p.cd>0 else ("READY" if p.energy>=40 else "CHARGING")),19,ice)
  rect(455,669,p.hp*1.7,7,gold)
  rect(651,669,p.energy*170/p.cell,7,ice)
  if g.warning and g.mode!=2 and g.clock>1:
@@ -111,5 +114,6 @@ func _draw():
  if g.clock<.8:
   txt(588,279,str(mini(3,ceili(-g.clock))) if g.clock<0 else "GO",int(86+19*fposmod(-g.clock,1)),gold)
  elif p.v<0 or p.stun>0: txt(509,214,"WRONG WAY" if p.v<0 else "DISRUPTED",35,gold)
+
 
 
