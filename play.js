@@ -37,7 +37,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 const baseFetch=window.fetch.bind(window);
 window.fetch=async(file,options)=>{
  if(!['game.wasm','game.pck'].includes(file))return baseFetch(file,options);
- const r=await baseFetch(file+'.bin',options);
+ const r=await baseFetch(file+'.bin?v=c1a3fc0',options);
  if(!r.ok)throw Error('Game download failed. Reload to retry.');
  return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':file.endsWith('wasm')?'application/wasm':'application/octet-stream'}});
 };
@@ -50,7 +50,7 @@ start.onclick=async()=>{
  el('bar').hidden=false;
  if(mobile && document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
  try{
-  const engine=new Engine({executable:'game',canvas,canvasResizePolicy:0,focusCanvas:true,ensureCrossOriginIsolationHeaders:false,fileSizes:{"game.wasm": 38034280, "game.pck": 28656636}});
+  const engine=new Engine({executable:'game',canvas,canvasResizePolicy:0,focusCanvas:true,ensureCrossOriginIsolationHeaders:false,fileSizes:{"game.wasm": 38034280, "game.pck": 28725360}});
   await engine.startGame({onProgress:(n,total)=>{
    if(total){el('bar').value=n/total;el('status').textContent=n===total?'Preparing the track…':'Loading  '+Math.floor(100*n/total)+'%'}
   }});
