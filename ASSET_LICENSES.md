@@ -5,3 +5,4 @@
 * Godot 4.5.1 MIT and third-party notices supplied in GODOT_LICENSE.txt and GODOT_COPYRIGHT.txt. System fonts loaded at runtime.
 
 * [Pine Tree 01](https://polyhaven.com/a/pine_tree_01) and [Wild Rooibos Bush](https://polyhaven.com/a/wild_rooibos_bush) from Poly Haven under CC0. Pine foliage uses two lightweight projections derived from the scan. The car also uses custom hardtop and side glass geometry.
+* The victory and defeat stingers and rain loop were generated with OpenAI Sound. Shift, wind and boost effects are original synthesis from tests/effects.py. Additional building, garage, arena and race geometry and shaders were authored in this project.

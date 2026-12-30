@@ -1,6 +1,8 @@
-# Dust Valley build
-Playable Windows development milestone. One two-lap circuit, three computer drivers, one vehicle mesh with two tunes, seven selectable abilities, garage, five cameras, HUD, settings, procedural effects, music, saved economy and best time. The original primitive coupe and mesa assets were replaced after review. Mobile selected after Iris Xe testing.
-Next gate is human driving and visual review, then original car art and handling work before content expansion.
+# Windows development milestone
 
-## Race visuals and controls
-Added tinted hardtops to three cars, cockpit and wing variation, paint reflections, soft contact shadows, road wear, pines and scrub. Revised chase framing and added selectable pedal, arrow, wheel and tilt input with mouse fallback. Layout persists between races.
+Dust Valley was the first complete loop. Race rendering, pedal controls and a garage followed. The current build adds six handling profiles, a six-speed transmission, dynamic grip, traction and body movement, camera controls and opponent profiles. There are six race layouts and a separate elimination arena.
+
+Game Modes includes Battle Race, Time Attack, Survival Arena, Escape and Career. The garage supports paint, wheels, wing, powers, engine, tyres, springs, armour and nitro. Time trials save local ghosts. Career wins unlock the next cup and more vehicle profiles. Tests and manual QA gaps are documented in TEST_REPORT.md and KNOWN_ISSUES.md.
+
+Remaining priorities are original vehicle modelling, improved environment art, testing on physical input devices and sustained playtesting for balance and performance.
+

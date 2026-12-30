@@ -1,7 +1,7 @@
 extends Node3D
 var curve=Curve3D.new()
 var length=0.0
-var sun=DirectionalLight3D.new()
+var sun
 func frame(s):
  return curve.sample_baked_with_rotation(fposmod(s,length),true)
 func mat(hex,metal=0.0,lit=false):
@@ -81,7 +81,7 @@ func vehicle(color):
  var jets=[]
  var glass=mat("121928",.72)
  glass.roughness=.105
- if color!="fcca11": hardtop(n,paint,glass)
+ if color!="fcca11": hardtop(model,paint,glass)
  var rim=mat("989caa",.74)
  var dark=mat("191c24",.36)
  box(wing,dark,0,1.16,1.98,1.97,.047,.24)
@@ -114,7 +114,7 @@ func vehicle(color):
  var contact=part(n,shadow,shade,Vector3(0,.035,0))
  contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
- return {node=n,wheels=wheels,jets=jets,tail=tail,paint=paint,wing=wing}
+ return {node=n,body=model,rim=rim,wheels=wheels,jets=jets,tail=tail,paint=paint,wing=wing}
 func woodlands():
  var layers=[[],[]]
  var bush=preload("res://assets/wild_rooibos_bush.gltf").instantiate()
@@ -195,10 +195,17 @@ func cliffs():
    for m in cliff.find_children("*","MeshInstance3D"):
     m.visibility_range_end=205
     m.lod_bias=.32
-func build():
+const District=preload("res://scripts/district.gd")
+var weather
+var env
+var gates=[]
+var shutter
+var shortcut=0.0
+var launch=0.0
+func build(id=0):
 
  var world=WorldEnvironment.new()
- var env=Environment.new()
+ env=Environment.new()
  world.environment=env
  add_child(world)
  env.background_mode=Environment.BG_SKY
@@ -217,23 +224,46 @@ func build():
  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
  env.ambient_light_color=Color("bbc4ec")
  env.ambient_light_energy=.78
+ sun=DirectionalLight3D.new()
  add_child(sun)
  sun.rotation_degrees=Vector3(-37,131,0)
  sun.light_color=Color("fff1dd")
  sun.light_energy=1.96
  sun.shadow_enabled=true
  sun.directional_shadow_max_distance=72
+ if id==0:
+  sun.rotation_degrees.x=-27
+  sun.light_color=Color("ffdcc2")
+ elif id==1:
+  sky.energy_multiplier=.034
+  sun.light_energy=.36
+  sun.light_color=Color("9498ff")
+  env.fog_light_color=Color("232446")
+  env.ambient_light_color=Color("9393de")
+  env.glow_enabled=true
+ elif id==2:
+  env.fog_light_color=Color("deecff")
+  env.fog_density=.005
+  sun.light_color=Color("d4ecff")
+  sun.light_energy=1.42
+ elif id==4:
+  env.fog_light_color=Color("82bba2")
+  env.fog_density=.003
  for i in 161:
   var a=TAU*i/160
-  var r=210+42*sin(3*a)+18*cos(5*a)
-  curve.add_point(Vector3(r*cos(a),6*sin(2*a),-r*sin(a)*1.23))
+  var r=[210,203,193,210,187,237][id]+[42,25,37,21,31,26][id]*sin([3,4,3,5,4,2][id]*a)+[18,13,14,9,12,16][id]*cos(5*a)
+  curve.add_point(Vector3(r*cos(a),[6,2,11,1,5,8][id]*sin(2*a),-r*sin(a)*[1.23,1.15,1.32,1.1,1.16,1.07][id]))
  length=curve.get_baked_length()
- box(self,mat("c98254"),0,-10,0,2000,1,2000)
+ box(self,mat(["c98254","151729","fbffff","54535a","435433","83abc9"][id]),0,-60 if id==5 else -17,0,2000,1,2000)
+ weather=District.atmosphere(self,id)
  var asphalt=ShaderMaterial.new()
  asphalt.shader=preload("res://scripts/road.gdshader")
  asphalt.set_shader_parameter("pavement",preload("res://assets/worn_asphaltDiffuse.jpg"))
  asphalt.set_shader_parameter("grain",preload("res://assets/worn_asphaltnor_gl.jpg"))
- var mats=[asphalt,stone("e1b18a"),mat("fff0c6"),mat("d35229"),mat("98a2af",.46)]
+ asphalt.set_shader_parameter("zone",id)
+ var ground=stone(["e1b18a","252034","ffffff","837263","759f55","8395bc"][id])
+ if id==2: ground=mat("c6d1ec")
+ var mats=[asphalt,ground,mat("fff0c6"),mat("d35229"),mat("98a2af",.46)]
  var batches=[]
  for m in mats: batches.append(surface())
  for i in 480:
@@ -241,7 +271,7 @@ func build():
   var g=frame((i+1)*length/480)
   strip(batches[0],f,g,-8,0,8,0)
   for k in [-1,1]:
-   strip(batches[1],f,g,k*8,-.01,k*55,-5)
+   if id!=5: strip(batches[1],f,g,k*8,-.01,k*55,-5)
    strip(batches[2],f,g,k*7,.02,k*7.17,.02)
    if i%3==0: strip(batches[2],f,g,k*2.5,.02,k*2.62,.02)
    strip(batches[2+i%2],f,g,k*7.3,.02,k*8,.02)
@@ -277,6 +307,35 @@ func build():
  bounce.cull_mask=1
  add_child(bounce)
  seed(4321)
+ District.passages(self,id)
+ shortcut=length*.32
+ launch=length*.74
+ var amber=mat("ff951c",0,true)
+ for fraction in [.22,.58,.85]:
+  var obstacle=box(self,mat("222938"),0,0,0,3.3,1.08,.72)
+  for i in range(-3,4): box(obstacle,amber,i*.44,0,.37,.22,1,.04).rotation.z=-.28
+  gates.append({node=obstacle,s=fraction*length,x=0.0})
+ shutter=box(self,mat("222935"),0,0,0,7.8,1.14,.6)
+ for i in range(-8,9): box(shutter,amber,i*.432,0,.318,.21,1.1,.066).rotation.z=-.4
+ for x in [-8,0]:
+  var support=box(self,mats[4],0,0,0,.19,6,.31)
+  support.transform=frame(shortcut-22).translated_local(Vector3(x,3,0))
+ var fork=surface()
+ for i in range(46):
+  var f=frame(shortcut-23+i)
+  var g=frame(shortcut-22+i)
+  strip(fork,f,g,0,.03,0,.7)
+  strip(fork,f,g,-.14,.7,.14,.7)
+  if i%6==0: box(self,amber,0,0,0,.28,.86,.45).transform=f.translated_local(Vector3(0,.43,0))
+ finish(self,fork,mats[4])
+ if id==5:
+  for i in 14:
+   var step=box(self,mat("637491"),0,0,0,15,.25,1.15)
+   step.transform=frame(launch-14+i).translated_local(Vector3(0,.135*i,0))
+   step.rotate_object_local(Vector3.RIGHT,.135)
+ if id in [1,3,5]:
+  District.city(self,id)
+  return
  cliffs()
  shoulder()
  for i in 86:
@@ -292,6 +351,11 @@ func build():
     m.visibility_range_end=300
     m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  woodlands()
+ if id==4: woodlands()
+ if id==2:
+  var frost=mat("e2edff")
+  for mesh in find_children("drone_rock*","MeshInstance3D",true,false):
+   mesh.material_override=frost
 func stone(color):
  var m=mat(color)
  m.albedo_texture=load("res://assets/quarry_wallDiffuse.jpg")
@@ -307,4 +371,5 @@ func strip(st,f,g,x,y,u,v):
  var a=Vector3(x,y,0)
  var b=Vector3(u,v,0)
  quad(st,f*a,f*b,g*b,g*a)
+
 
