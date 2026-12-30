@@ -1,0 +1,19 @@
+# ROAD WARS • Battle Racing
+Windows x64 development build. Run builds/RoadWars.exe offline. Keep the accompanying licenses. Settings and progress live in %APPDATA%/Godot/app_userdata/ROAD WARS Battle Racing/driver.cfg for the standalone game.
+
+Use arrows and Enter or click a menu row. Select Battle Race, choose the setup in the garage, drag to rotate, then Continue and Start. Garage entries cycle with Enter or left/right. The two setups share a coupe. Vortex has a higher speed limit and loses the wing. Engine levels cost 300 credits. Complete two laps to earn 100–400 credits. A wreck pays zero.
+
+WASD or arrows drive. Hold Space to slide, Shift for boost. E triggers your selected power for 40 energy. EMP disrupts nearby cars, Shockwave hits harder at close range, Oil leaves a hazard. Shield blocks incoming hits. Repair, Turbo and Grip help recover or pass. C cycles views, R centers the car, Esc pauses. Settings → Controls remaps keys. Gamepad uses triggers, left stick, A drift, RB boost, X power, Y camera and Start pause.
+
+## Development
+Open project.godot in Godot 4.5.1. The approved editor is under .tools. The Windows preset expects .tools/templates/windows_release_x86_64.exe. Git excludes local tools, node dependencies, import cache and builds. From PowerShell use
+
+```
+$g=(Get-Item .tools/*console.exe).FullName
+& $g --headless --import
+& $g --headless -s tests/smoke.gd --quit-after 180 -- smoke
+& $g --headless --fixed-fps 60 --quit-after 8000 -- test
+& $g --disable-vsync -- bench medium
+& $g --headless --export-release Windows builds/RoadWars.exe
+```
+The test and benchmark commands use a separate profile. The benchmark writes a screenshot. See TEST_REPORT.md and KNOWN_ISSUES.md.
